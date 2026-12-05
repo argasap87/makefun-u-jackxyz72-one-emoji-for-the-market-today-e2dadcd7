@@ -47,7 +47,12 @@ if (chars < 1 || chars > 280)
   throw new Error(`char count ${chars} outside 1-280`);
 if (text.trim().length === 0) throw new Error("entry is whitespace only");
 // Single-emoji guard: exactly one grapheme, no words, no line breaks.
-if (chars !== 1) throw new Error(`expected exactly one emoji, found ${chars} characters`);
+// Count grapheme clusters (Intl.Segmenter), not code points: a ZWJ emoji
+// sequence is one visible emoji but several code points, and the gate
+// counts what a reader sees.
+const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+const graphemes = [...segmenter.segment(text)].length;
+if (graphemes !== 1) throw new Error(`expected exactly one emoji, found ${graphemes} graphemes`);
 if (/[\n\r]/.test(text))
   throw new Error("entry must be a single emoji with no line breaks");
 // The entry must be an emoji, not a letter, digit, or punctuation mark.
